@@ -9,6 +9,7 @@ import html
 import alerts
 import cash
 import config
+from chart import SERIES          # grafikteki cizgi renkleri: tabloda ayni portfoy ayni renkle isaretlenir
 
 # Portfoylerin e-postadaki adi ve tek cumlelik aciklamasi
 LABELS = {
@@ -22,6 +23,7 @@ LABELS = {
 ASSET_NAMES = {"hisse": "BIST hisseleri", config.GOLD: "altın", config.US_STOCKS: "ABD hisseleri", "nakit": "nakit"}
 MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
 GREEN, RED, MUTED = "#1a7f37", "#cf222e", "#6b6a63"
+ACCENT, TINT, AMBER, AMBER_TINT = "#1f5fbf", "#eef4fc", "#8a5a00", "#fdf3d7"   # vurgu rengi ve acik zeminler
 
 
 # ---------- bicimlendirme ----------
@@ -89,6 +91,7 @@ def summarize(results: list[dict], alert_results: list[dict], last_day, dates) -
                 else:
                     changes.append(f"{cap(ASSET_NAMES[cls])} {verb} (~{tl(amount)} TL)")
         rows.append({"name": r["name"], "label": label, "about": about, "value": eq.iloc[-1], "day": day,
+                     "color": SERIES[len(rows) % len(SERIES)],
                      "total": total, "holdings": ", ".join(holdings), "changes": changes})
 
     days = len(results[0]["equity"])
@@ -148,6 +151,17 @@ def _colored(value: float) -> str:
     return f'<span style="color:{color};white-space:nowrap">{pct(value)}</span>'
 
 
+def _dot(color: str) -> str:
+    """Portfoyun grafikteki rengini tasiyan kucuk nokta."""
+    return (f'<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{color};'
+            f'margin-right:7px;vertical-align:1px"></span>')
+
+
+def _heading(text: str) -> str:
+    return (f'<h3 style="margin:26px 0 8px;font-size:15px;color:{ACCENT};padding-bottom:5px;'
+            f'border-bottom:2px solid {TINT}">{text}</h3>')
+
+
 def render_html(s: dict, with_image: bool, report_url: str = "") -> str:
     e = html.escape
     cell = "padding:9px 6px;border-bottom:1px solid #e6e5df;font-size:15px"
@@ -155,37 +169,44 @@ def render_html(s: dict, with_image: bool, report_url: str = "") -> str:
     parts = [
         '<div style="max-width:600px;margin:0 auto;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;'
         'font-size:15px;line-height:1.45">',
-        f'<p style="margin:0;font-size:13px;color:{MUTED}">Sanal portföy · {e(s["date"])} · {s["days"]}. gün</p>',
-        f'<p style="margin:8px 0 18px;font-size:17px;line-height:1.4"><b>{e(s["headline"])}</b></p>',
+        f'<p style="margin:0;font-size:12px;color:{ACCENT};font-weight:600;letter-spacing:.04em;text-transform:uppercase">'
+        f'Sanal portföy · {e(s["date"])} · {s["days"]}. gün</p>',
+        # ozet cumlesi: acik mavi zemin, solda ince vurgu cizgisi
+        f'<div style="margin:10px 0 18px;padding:12px 14px;background:{TINT};border-left:4px solid {ACCENT};'
+        f'border-radius:6px;font-size:16px;line-height:1.4"><b>{e(s["headline"])}</b></div>',
     ]
     if with_image:
-        parts.append('<img src="cid:grafik" alt="Portföylerin zaman içindeki değeri" style="width:100%;max-width:600px;height:auto;margin-bottom:14px">')
+        parts.append('<img src="cid:grafik" alt="Portföylerin zaman içindeki değeri" '
+                     'style="width:100%;max-width:600px;height:auto;margin-bottom:14px;border-radius:6px">')
 
     parts.append('<table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse">'
                  f'<tr><th style="{head};text-align:left">Portföy</th><th style="{head}">Değer (TL)</th>'
                  f'<th style="{head}">Bugün</th><th style="{head}">Toplam</th></tr>')
     for r in s["rows"]:
-        parts.append(f'<tr><td style="{cell}"><b>{e(r["label"])}</b></td>'
+        parts.append(f'<tr><td style="{cell}">{_dot(r["color"])}<b>{e(r["label"])}</b></td>'
                      f'<td style="{cell};text-align:right;white-space:nowrap">{tl(r["value"])}</td>'
                      f'<td style="{cell};text-align:right">{_colored(r["day"]) if s["days"] > 1 else "–"}</td>'
                      f'<td style="{cell};text-align:right">{_colored(r["total"]) if s["days"] > 1 else "–"}</td></tr>')
     parts.append("</table>")
 
     if s["new_alerts"] or s["ongoing"]:
-        parts.append('<h3 style="margin:24px 0 6px;font-size:16px">Uyarılar</h3>')
+        parts.append(_heading("Uyarılar"))
         for line in s["new_alerts"]:
-            parts.append(f'<p style="margin:6px 0"><b>Yeni:</b> {e(line)}</p>')
+            parts.append(f'<p style="margin:8px 0"><span style="background:{AMBER_TINT};color:{AMBER};font-size:12px;'
+                         f'font-weight:600;padding:2px 8px;border-radius:10px;margin-right:6px">YENİ</span>{e(line)}</p>')
         for title, assets in s["ongoing"].items():
             parts.append(f'<p style="margin:6px 0;color:{MUTED}">{e(title)} (devam ediyor): {e(", ".join(assets))}</p>')
 
-    parts.append('<h3 style="margin:24px 0 6px;font-size:16px">Portföylerde ne var, yarın ne değişecek</h3>')
+    parts.append(_heading("Portföylerde ne var, yarın ne değişecek"))
     for r in s["rows"]:
         change = "; ".join(r["changes"]) if r["changes"] else "değişiklik yok"
-        parts.append(f'<p style="margin:12px 0"><b>{e(r["label"])}</b> '
-                     f'<span style="color:{MUTED}">· {e(r["about"])}</span><br>'
-                     f'Şu an: {e(r["holdings"] or "yalnızca nakit")}<br>Yarın: {e(change)}</p>')
+        parts.append(f'<div style="margin:10px 0;padding:10px 12px;background:#f7f7f5;border-radius:6px">'
+                     f'{_dot(r["color"])}<b>{e(r["label"])}</b> <span style="color:{MUTED}">· {e(r["about"])}</span><br>'
+                     f'<span style="color:{MUTED}">Şu an:</span> {e(r["holdings"] or "yalnızca nakit")}<br>'
+                     f'<span style="color:{MUTED}">Yarın:</span> {e(change)}</div>')
 
-    link = f' Ayrıntılı rapor ve tüm işlem listesi: <a href="{e(report_url)}">depodaki rapor</a>.' if report_url else ""
+    link = (f' Ayrıntılı rapor ve tüm işlem listesi: <a href="{e(report_url)}" style="color:{ACCENT}">depodaki rapor</a>.'
+            if report_url else "")
     parts.append(f'<p style="margin:24px 0 0;font-size:12px;color:{MUTED}">{e(s["cash_note"])}.<br>'
                  f'Bu bir simülasyondur; gerçek para yok. Yatırım tavsiyesi değildir.{link}</p></div>')
     return "".join(parts)
