@@ -1,0 +1,6 @@
+duckdb>=1.1
+pandas>=2.2
+numpy>=2.0
+yfinance>=0.2.50
+tefas-crawler>=0.6
+matplotlib>=3.9

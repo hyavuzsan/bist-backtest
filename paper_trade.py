@@ -1,0 +1,202 @@
+"""
+5. ADIM - Sanal portfoy (paper trading).
+
+Her calistiginda:
+  1) guncel fiyatlari indirir,
+  2) her portfoyu PAPER_START gununden bugune kadar ayni backtest motoruyla hesaplar,
+  3) bugunku durumu ve BIR SONRAKI ACILISTA yapilacak islemleri raporlar,
+  4) raporu paper/ klasorune yazar ve (ayarliysa) e-postayla gonderir.
+
+Durum dosyasi tutulmaz: her sey fiyat verisinden yeniden hesaplanir. Boylece bir gun
+calismasa bile ertesi gun dogru sonucu verir.
+
+Calistir:
+  python paper_trade.py                      (veri indir + rapor + mail)
+  python paper_trade.py --no-fetch --no-mail (eldeki veriyle, mail atmadan dene)
+
+E-posta icin ortam degiskenleri: SMTP_USER, SMTP_PASSWORD, MAIL_TO
+(istege bagli: SMTP_HOST, SMTP_PORT; varsayilan Gmail). Yoksa mail atlanir.
+"""
+import argparse
+import html
+import os
+import smtplib
+import sys
+from email.message import EmailMessage
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+import alerts
+import backtest
+import cash
+import chart
+import config
+import fetch_data
+from portfolios import PORTFOLIOS
+from run_backtest import load_prices
+
+MIN_ORDER_TL = 50      # bundan kucuk farklar icin emir uretme
+MAX_LINES = 12         # raporda portfoy basina en fazla kac satir gosterilsin
+
+
+def evaluate(name: str, open_: pd.DataFrame, close: pd.DataFrame) -> dict:
+    """Bir portfoyu baslangictan bugune hesaplar; durum ve bekleyen emirleri dondurur."""
+    _, fn = PORTFOLIOS[name]
+    weights, rebalance = fn(close)
+    window = slice(config.PAPER_START, None)
+    result = backtest.run(open_.loc[window], close.loc[window], weights.loc[window],
+                          config.INITIAL_CASH, config.COMMISSION,
+                          rebalance=None if rebalance is None else rebalance.loc[window],
+                          cash_factors=cash.daily_factors(close.loc[window].index))
+    last = close.loc[window].iloc[-1]
+    equity = result.equity.iloc[-1]
+    value = (result.shares * last).fillna(0.0)
+
+    # Bugunun kapanisinda verilen karar ile eldeki durum arasindaki fark = yarinki emirler
+    target = weights.iloc[-1]
+    changed = ~np.isclose(target, result.applied)
+    if rebalance is not None and rebalance.iloc[-1]:
+        changed[:] = True
+    gap = (target * equity - value)[changed]
+    orders = [
+        {"portfoy": name, "islem": "AL" if tl > 0 else "SAT", "varlik": asset,
+         "tutar_TL": round(abs(tl)), "yaklasik_adet": round(abs(tl) / last[asset], 2)}
+        for asset, tl in gap.items() if abs(tl) >= MIN_ORDER_TL and not np.isnan(last[asset])
+    ]
+    orders.sort(key=lambda o: (o["islem"] != "SAT", -o["tutar_TL"]))   # once satislar
+
+    return {"name": name, "equity": result.equity, "value": value[value > 1].sort_values(ascending=False),
+            "cash": result.cash, "orders": orders, "trades": result.trades}
+
+
+def table(rows: list[list], header: list[str]) -> str:
+    """Duz metin tablo (e-postada ve raporda ayni gorunsun diye)."""
+    widths = [max(len(str(x)) for x in col) for col in zip(header, *rows)]
+    lines = ["  ".join(str(h).ljust(w) for h, w in zip(header, widths)), "  ".join("-" * w for w in widths)]
+    lines += ["  ".join(str(x).ljust(w) if i == 0 else str(x).rjust(w) for i, (x, w) in enumerate(zip(r, widths))) for r in rows]
+    return "\n".join(lines)
+
+
+def build_report(results: list[dict], skipped: list[str], last_day: pd.Timestamp,
+                 alert_results: list[dict] | None = None, cash_note: str = "") -> str:
+    base = next((r for r in results if r["name"] == "al_tut"), None)
+    rows = []
+    for r in results:
+        eq = r["equity"]
+        total = 100 * (eq.iloc[-1] / config.INITIAL_CASH - 1)
+        day = 100 * (eq.iloc[-1] / eq.iloc[-2] - 1) if len(eq) > 1 else 0.0
+        diff = total - 100 * (base["equity"].iloc[-1] / config.INITIAL_CASH - 1) if base else float("nan")
+        rows.append([r["name"], f"{eq.iloc[-1]:,.0f}", f"{day:+.2f}", f"{total:+.2f}", f"{diff:+.2f}", r["trades"]])
+
+    out = [f"SANAL PORTFOY RAPORU - {last_day.date()} kapanisi",
+           f"Baslangic: {config.PAPER_START}, {config.INITIAL_CASH:,.0f} TL sanal sermaye, {len(results[0]['equity'])} islem gunu",
+           "",
+           table(rows, ["portfoy", "deger_TL", "gun_%", "toplam_%", "al_tut_farki", "islem"])]
+    out += alerts.format_section(alert_results or [])
+
+    for r in results:
+        out += ["", f"--- {r['name']}: {PORTFOLIOS[r['name']][0]} ---"]
+        eq = r["equity"].iloc[-1]
+        held = [f"{asset} %{100 * v / eq:.1f}" for asset, v in r["value"].items()]
+        shown = ", ".join(held[:MAX_LINES]) + (f" ve {len(held) - MAX_LINES} varlik daha" if len(held) > MAX_LINES else "")
+        out.append(f"Eldekiler: {shown or 'yok'} | nakit %{100 * r['cash'] / eq:.1f}")
+        if r["orders"]:
+            out.append(f"Bir sonraki acilista yapilacak islemler ({len(r['orders'])}):")
+            out += [f"  {o['islem']:<3} {o['varlik']:<6} ~{o['tutar_TL']:>9,} TL  (~{o['yaklasik_adet']:,} adet)"
+                    for o in r["orders"][:MAX_LINES]]
+            if len(r["orders"]) > MAX_LINES:
+                out.append(f"  ... ve {len(r['orders']) - MAX_LINES} islem daha (tam liste: paper/orders.csv)")
+        else:
+            out.append("Bir sonraki acilista islem yok.")
+
+    if skipped:
+        out += ["", "Hesaplanamayan portfoyler: " + "; ".join(skipped)]
+    out += ["", *([cash_note] if cash_note else []),
+            "Bu bir simulasyondur; gercek para yok. Yatirim tavsiyesi degildir.",
+            "Tutarlar yaklasik: gercek acilis fiyati ve komisyon farkli olabilir."]
+    return "\n".join(out)
+
+
+def build_message(subject: str, body: str, sender: str, to: str, image: Path | None = None) -> EmailMessage:
+    """Duz metin + HTML e-posta. Grafik varsa ek olarak degil, metnin ustune gomulur."""
+    msg = EmailMessage()
+    msg["Subject"], msg["From"], msg["To"] = subject, sender, to
+    msg.set_content(body)
+    msg.add_alternative(build_html(body, image is not None), subtype="html")
+    if image is not None:
+        msg.get_payload()[1].add_related(image.read_bytes(), "image", "png", cid="<grafik>")
+    return msg
+
+
+def send_mail(subject: str, body: str, image: Path | None = None) -> bool:
+    user, password, to = os.getenv("SMTP_USER"), os.getenv("SMTP_PASSWORD"), os.getenv("MAIL_TO")
+    if not (user and password and to):
+        print("\n(E-posta ayarli degil: SMTP_USER / SMTP_PASSWORD / MAIL_TO yok. Mail atlandi.)")
+        return False
+    msg = build_message(subject, body, user, to, image)
+    with smtplib.SMTP(os.getenv("SMTP_HOST", "smtp.gmail.com"), int(os.getenv("SMTP_PORT", "587")), timeout=30) as smtp:
+        smtp.starttls()
+        smtp.login(user, password)
+        smtp.send_message(msg)
+    print(f"\nE-posta gonderildi: {to}")
+    return True
+
+
+def build_html(body: str, with_image: bool) -> str:
+    text = html.escape(body)
+    picture = '<img src="cid:grafik" alt="Sanal portfoy grafigi" style="max-width:100%"><br>' if with_image else ""
+    return f'{picture}<pre style="font-family:Consolas,monospace;font-size:13px">{text}</pre>'
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--no-fetch", action="store_true", help="veri indirme, eldeki veriyi kullan")
+    parser.add_argument("--no-mail", action="store_true", help="e-posta gonderme")
+    args = parser.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+    if not args.no_fetch:
+        fetch_data.main()
+    open_, close = load_prices(stocks_only=False)
+    if close.loc[config.PAPER_START:].empty:
+        raise SystemExit(f"PAPER_START ({config.PAPER_START}) tarihinden sonra veri yok.")
+    last_day = close.index[-1]
+
+    results, skipped = [], []
+    for name in PORTFOLIOS:
+        try:
+            results.append(evaluate(name, open_, close))
+        except Exception as e:
+            skipped.append(f"{name} ({e})")
+    if not results:
+        raise SystemExit("Hicbir portfoy hesaplanamadi: " + "; ".join(skipped))
+
+    alert_results = alerts.check(close)
+    report = build_report(results, skipped, last_day, alert_results, cash.describe(close.index))
+    print("\n" + report)
+
+    # Kayitlar: son rapor, tum gecmis, bekleyen emirler
+    config.PAPER_DIR.mkdir(exist_ok=True)
+    history = pd.DataFrame({r["name"]: r["equity"].round(2) for r in results})
+    history.index.name = "tarih"
+    history.to_csv(config.PAPER_DIR / "history.csv", encoding="utf-8")
+    chart_path = config.PAPER_DIR / "chart.png"
+    has_chart = len(history) >= 2          # tek gunle cizilecek bir sey yok
+    if has_chart:
+        chart.draw(history, chart_path, config.INITIAL_CASH)
+    picture = "![Sanal portfoy grafigi](chart.png)\n\n" if has_chart else ""
+    (config.PAPER_DIR / "report.md").write_text(f"{picture}```\n{report}\n```\n", encoding="utf-8")
+    pd.DataFrame([o for r in results for o in r["orders"]],
+                 columns=["portfoy", "islem", "varlik", "tutar_TL", "yaklasik_adet"]
+                 ).to_csv(config.PAPER_DIR / "orders.csv", index=False, encoding="utf-8")
+
+    if not args.no_mail:
+        new_alerts = sum(a["yeni"] for a in alert_results)
+        subject = f"Sanal portfoy {last_day.date()}" + (f" - {new_alerts} YENI UYARI" if new_alerts else "")
+        send_mail(subject, report, chart_path if has_chart else None)
+
+
+if __name__ == "__main__":
+    main()

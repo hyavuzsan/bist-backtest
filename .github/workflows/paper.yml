@@ -1,0 +1,35 @@
+# Sanal portfoyu her is gunu borsa kapandiktan sonra calistirir,
+# raporu depoya kaydeder ve (gizli anahtarlar tanimliysa) e-postayla gonderir.
+name: Sanal portfoy
+
+on:
+  schedule:
+    - cron: "30 16 * * 1-5"    # Pazartesi-Cuma 19:30 Turkiye saati (16:30 UTC)
+  workflow_dispatch:            # Actions sekmesinden elle calistirmak icin
+
+permissions:
+  contents: write               # raporu depoya geri yazabilmek icin
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python test_backtest.py
+      - run: python paper_trade.py
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+      - name: Raporu depoya kaydet
+        run: |
+          git config user.name "sanal-portfoy-bot"
+          git config user.email "sanal-portfoy-bot@users.noreply.github.com"
+          git add paper
+          git diff --cached --quiet || git commit -m "Sanal portfoy $(date -u +%F)"
+          git push
