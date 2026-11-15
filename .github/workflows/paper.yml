@@ -27,6 +27,7 @@ jobs:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
       - name: Raporu depoya kaydet
+        if: always()            # mail gonderilemese bile rapor kaydedilsin
         run: |
           git config user.name "sanal-portfoy-bot"
           git config user.email "sanal-portfoy-bot@users.noreply.github.com"

@@ -131,17 +131,43 @@ def build_message(subject: str, body: str, sender: str, to: str, image: Path | N
 
 
 def send_mail(subject: str, body: str, image: Path | None = None) -> bool:
-    user, password, to = os.getenv("SMTP_USER"), os.getenv("SMTP_PASSWORD"), os.getenv("MAIL_TO")
+    """Raporu e-postayla gonderir. True: gonderildi ya da e-posta hic ayarlanmamis.
+    False: ayarli ama gonderilemedi (rapor yine de kaydedilir; hata ekrana yazilir)."""
+    user = (os.getenv("SMTP_USER") or "").strip()
+    password = (os.getenv("SMTP_PASSWORD") or "").replace(" ", "").strip()   # Google sifreyi 4'lu gruplar halinde gosterir
+    to = (os.getenv("MAIL_TO") or "").strip()
     if not (user and password and to):
         print("\n(E-posta ayarli degil: SMTP_USER / SMTP_PASSWORD / MAIL_TO yok. Mail atlandi.)")
-        return False
+        return True
+    host = os.getenv("SMTP_HOST", "smtp.gmail.com")
     msg = build_message(subject, body, user, to, image)
-    with smtplib.SMTP(os.getenv("SMTP_HOST", "smtp.gmail.com"), int(os.getenv("SMTP_PORT", "587")), timeout=30) as smtp:
-        smtp.starttls()
-        smtp.login(user, password)
-        smtp.send_message(msg)
-    print(f"\nE-posta gonderildi: {to}")
-    return True
+
+    # Iki yol denenir: once 587 (STARTTLS), olmazsa 465 (SSL). Gmail ikisini de destekler.
+    errors = []
+    for label, connect in (
+        ("587/STARTTLS", lambda: smtplib.SMTP(host, 587, timeout=30)),
+        ("465/SSL", lambda: smtplib.SMTP_SSL(host, 465, timeout=30)),
+    ):
+        try:
+            with connect() as smtp:
+                if label.startswith("587"):
+                    smtp.starttls()
+                smtp.login(user, password)
+                smtp.send_message(msg)
+            print(f"\nE-posta gonderildi ({label}).")
+            return True
+        except Exception as e:
+            errors.append(f"{label}: {type(e).__name__}: {str(e)[:200]}")
+
+    # Teshis icin guvenli bilgiler (adresin ve sifrenin kendisi yazilmaz)
+    print("\nE-POSTA GONDERILEMEDI. Rapor yine de kaydedildi.")
+    for line in errors:
+        print(f"  {line}")
+    print(f"  sunucu: {host} | gonderen alan adi: {user.rsplit('@', 1)[-1] if '@' in user else '(@ yok)'} | "
+          f"sifre 16 karakter mi: {'evet' if len(password) == 16 else 'hayir'} | "
+          f"sifre yalnizca harf mi: {'evet' if password.isalpha() and password.isascii() else 'hayir'}")
+    print("  Gmail icin: SMTP_USER tam Gmail adresi, SMTP_PASSWORD 16 harfli UYGULAMA SIFRESI olmali (normal sifre calismaz).")
+    return False
 
 
 def build_html(body: str, with_image: bool) -> str:
@@ -195,7 +221,8 @@ def main() -> None:
     if not args.no_mail:
         new_alerts = sum(a["yeni"] for a in alert_results)
         subject = f"Sanal portfoy {last_day.date()}" + (f" - {new_alerts} YENI UYARI" if new_alerts else "")
-        send_mail(subject, report, chart_path if has_chart else None)
+        if not send_mail(subject, report, chart_path if has_chart else None):
+            sys.exit(2)      # rapor dosyalari yazildi; mail hatasi gorunsun diye islem "basarisiz" bitirilir
 
 
 if __name__ == "__main__":
