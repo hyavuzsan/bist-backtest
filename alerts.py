@@ -25,6 +25,31 @@ COOLDOWN = 10   # bir kosul son 10 islem gununde tetiklendiyse yeniden "YENI" sa
 EPS = 1e-9   # tam esikteki degerler (ornegin tam -%20) kayan nokta hatasi yuzunden kacmasin
 
 
+def _period(days: int) -> str:
+    """Gun sayisini gunluk dile cevirir (islem gunu cinsinden)."""
+    return {20: "son 1 ayın", 60: "son 3 ayın", 120: "son 6 ayın", 250: "son 1 yılın"}.get(int(days), f"son {days} günün")
+
+
+def describe_rule(rule: dict, single: bool = False) -> str:
+    """Kosulun sade Turkce aciklamasi. single=False: grup basligi ("... düşenler");
+    single=True: tek bir varlik icin cumle sonu ("... düştü")."""
+    kind = rule.get("kosul")
+    forms = {
+        "zirveden_dusus": lambda: (f"{_period(rule['gun'])} zirvesinden en az %{rule['yuzde']:g}", "düşenler", "düştü"),
+        "dipten_yukselis": lambda: (f"{_period(rule['gun'])} dibinden en az %{rule['yuzde']:g}", "yükselenler", "yükseldi"),
+        "gunluk_degisim": lambda: (f"bir günde en az %{rule['yuzde']:g}", "hareket edenler", "hareket etti"),
+        "yeni_dip": lambda: (f"{_period(rule['gun'])} en düşük kapanışını", "yapanlar", "yaptı"),
+        "yeni_zirve": lambda: (f"{_period(rule['gun'])} en yüksek kapanışını", "yapanlar", "yaptı"),
+        "fiyat_altinda": lambda: (f"{rule['deger']:g} TL altına", "inenler", "indi"),
+        "fiyat_ustunde": lambda: (f"{rule['deger']:g} TL üstüne", "çıkanlar", "çıktı"),
+    }
+    if kind not in forms:
+        return str(kind)
+    stem, plural, singular = forms[kind]()
+    text = f"{stem} {singular if single else plural}"
+    return text if single else text[0].upper() + text[1:]
+
+
 def _evaluate(rule: dict, prices: pd.Series) -> tuple[bool, str]:
     """(tetikte_mi, durum_metni). prices: tek varligin kapanis serisi (son deger = bugun)."""
     kind, last = rule["kosul"], prices.iloc[-1]
@@ -67,13 +92,16 @@ def check(close: pd.DataFrame) -> list[dict]:
 
     for rule, asset, grouped in expanded:
         entry = {"varlik": asset, "kosul": rule.get("kosul", "?"), "not": rule.get("not", ""),
-                 "tetik": False, "yeni": False, "durum": "", "grup": grouped}
+                 "tetik": False, "yeni": False, "durum": "", "grup": grouped, "kural": rule,
+                 "fiyat": None, "gunluk_%": None}
         try:
             if asset not in close.columns:
                 raise ValueError("veri yok (kod yanlis olabilir ya da henuz indirilmedi: python fetch_data.py)")
             prices = close[asset].dropna()
             if len(prices) < 3:
                 raise ValueError("yeterli veri yok")
+            entry["fiyat"] = float(prices.iloc[-1])
+            entry["gunluk_%"] = float(100 * (prices.iloc[-1] / prices.iloc[-2] - 1))
             entry["tetik"], entry["durum"] = _evaluate(rule, prices)
             if entry["tetik"]:
                 # YENI = bugun tetikte ve son COOLDOWN gunde hic tetiklenmemis

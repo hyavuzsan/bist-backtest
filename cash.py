@@ -47,13 +47,19 @@ def daily_factors(dates: pd.DatetimeIndex, prices: pd.Series | None = None) -> p
     return net
 
 
-def describe(dates: pd.DatetimeIndex) -> str:
-    """Raporda gosterilecek tek satirlik aciklama."""
+def recent_yield(dates: pd.DatetimeIndex) -> tuple[bool, float]:
+    """(fon verisi guncel mi, son bir ayin yilliklandirilmis net getirisi %)."""
     prices = fund_prices()
     factors = daily_factors(dates, prices)
     covered = not prices.empty and prices.index[-1] >= dates[-1] - pd.Timedelta(days=7)
-    source = f"{config.CASH_FUND} fonu (TEFAS)" if covered else "tahmini oran (config.CASH_RATES)"
     recent = factors.iloc[-21:]
     span = max((recent.index[-1] - recent.index[0]).days, 1)
     yearly = 100 * (recent.iloc[1:].prod() ** (365 / span) - 1) if len(recent) > 1 else float("nan")
+    return covered, yearly
+
+
+def describe(dates: pd.DatetimeIndex) -> str:
+    """Raporda gosterilecek tek satirlik aciklama."""
+    covered, yearly = recent_yield(dates)
+    source = f"{config.CASH_FUND} fonu (TEFAS)" if covered else "tahmini oran (config.CASH_RATES)"
     return f"Nakit getirisi: {source}; son bir ayda yillik net yaklasik %{yearly:.1f} (stopaj %{100 * config.CASH_TAX:g} dusulmus)"

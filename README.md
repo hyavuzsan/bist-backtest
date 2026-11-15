@@ -44,6 +44,7 @@ python compare_portfolios.py     (sanal portföydeki portföylerin geçmişteki 
 | `.github/workflows/paper.yml` | GitHub Actions iş akışı: her iş günü 19:30'da (Türkiye saati) `paper_trade.py` çalıştırır |
 | `cash.py` | Boştaki nakdin getirisi: para piyasası fonu verisi, yoksa tahmini oran; stopaj düşülür |
 | `chart.py` | Sanal portföylerin değer grafiği |
+| `mail.py` | Günlük e-postanın telefonda okunacak sade özeti (HTML ve düz metin) |
 | `watchlist.py` | Takip listesi: kendi belirlediğin hisse ve fiyat koşulları |
 | `alerts.py` | Takip listesindeki koşulları kontrol eder; günlük rapora eklenir |
 | `explore_momentum.py` | Momentumu farklı geçmiş uzunlukları ve hisse sayılarıyla dener |

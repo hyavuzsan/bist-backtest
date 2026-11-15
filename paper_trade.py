@@ -18,7 +18,6 @@ E-posta icin ortam degiskenleri: SMTP_USER, SMTP_PASSWORD, MAIL_TO
 (istege bagli: SMTP_HOST, SMTP_PORT; varsayilan Gmail). Yoksa mail atlanir.
 """
 import argparse
-import html
 import os
 import smtplib
 import sys
@@ -34,6 +33,7 @@ import cash
 import chart
 import config
 import fetch_data
+import mail
 from portfolios import PORTFOLIOS
 from run_backtest import load_prices
 
@@ -119,18 +119,19 @@ def build_report(results: list[dict], skipped: list[str], last_day: pd.Timestamp
     return "\n".join(out)
 
 
-def build_message(subject: str, body: str, sender: str, to: str, image: Path | None = None) -> EmailMessage:
-    """Duz metin + HTML e-posta. Grafik varsa ek olarak degil, metnin ustune gomulur."""
+def build_message(subject: str, text: str, html_body: str, sender: str, to: str,
+                  image: Path | None = None) -> EmailMessage:
+    """Duz metin + HTML e-posta. Grafik varsa ek olarak degil, metnin icine gomulur."""
     msg = EmailMessage()
     msg["Subject"], msg["From"], msg["To"] = subject, sender, to
-    msg.set_content(body)
-    msg.add_alternative(build_html(body, image is not None), subtype="html")
+    msg.set_content(text)
+    msg.add_alternative(html_body, subtype="html")
     if image is not None:
         msg.get_payload()[1].add_related(image.read_bytes(), "image", "png", cid="<grafik>")
     return msg
 
 
-def send_mail(subject: str, body: str, image: Path | None = None) -> bool:
+def send_mail(subject: str, text: str, html_body: str, image: Path | None = None) -> bool:
     """Raporu e-postayla gonderir. True: gonderildi ya da e-posta hic ayarlanmamis.
     False: ayarli ama gonderilemedi (rapor yine de kaydedilir; hata ekrana yazilir)."""
     user = (os.getenv("SMTP_USER") or "").strip()
@@ -140,7 +141,7 @@ def send_mail(subject: str, body: str, image: Path | None = None) -> bool:
         print("\n(E-posta ayarli degil: SMTP_USER / SMTP_PASSWORD / MAIL_TO yok. Mail atlandi.)")
         return True
     host = os.getenv("SMTP_HOST", "smtp.gmail.com")
-    msg = build_message(subject, body, user, to, image)
+    msg = build_message(subject, text, html_body, user, to, image)
 
     # Iki yol denenir: once 587 (STARTTLS), olmazsa 465 (SSL). Gmail ikisini de destekler.
     errors = []
@@ -168,12 +169,6 @@ def send_mail(subject: str, body: str, image: Path | None = None) -> bool:
           f"sifre yalnizca harf mi: {'evet' if password.isalpha() and password.isascii() else 'hayir'}")
     print("  Gmail icin: SMTP_USER tam Gmail adresi, SMTP_PASSWORD 16 harfli UYGULAMA SIFRESI olmali (normal sifre calismaz).")
     return False
-
-
-def build_html(body: str, with_image: bool) -> str:
-    text = html.escape(body)
-    picture = '<img src="cid:grafik" alt="Sanal portfoy grafigi" style="max-width:100%"><br>' if with_image else ""
-    return f'{picture}<pre style="font-family:Consolas,monospace;font-size:13px">{text}</pre>'
 
 
 def main() -> None:
@@ -211,7 +206,7 @@ def main() -> None:
     chart_path = config.PAPER_DIR / "chart.png"
     has_chart = len(history) >= 2          # tek gunle cizilecek bir sey yok
     if has_chart:
-        chart.draw(history, chart_path, config.INITIAL_CASH)
+        chart.draw(history, chart_path, config.INITIAL_CASH, {k: v[0] for k, v in mail.LABELS.items()})
     picture = "![Sanal portfoy grafigi](chart.png)\n\n" if has_chart else ""
     (config.PAPER_DIR / "report.md").write_text(f"{picture}```\n{report}\n```\n", encoding="utf-8")
     pd.DataFrame([o for r in results for o in r["orders"]],
@@ -219,9 +214,12 @@ def main() -> None:
                  ).to_csv(config.PAPER_DIR / "orders.csv", index=False, encoding="utf-8")
 
     if not args.no_mail:
-        new_alerts = sum(a["yeni"] for a in alert_results)
-        subject = f"Sanal portfoy {last_day.date()}" + (f" - {new_alerts} YENI UYARI" if new_alerts else "")
-        if not send_mail(subject, report, chart_path if has_chart else None):
+        # E-posta: telefonda okunacak sade ozet. Ayrintili rapor depoda (paper/report.md) kalir.
+        summary = mail.summarize(results, alert_results, last_day, close.index)
+        repo = os.getenv("GITHUB_REPOSITORY")          # GitHub Actions'ta otomatik gelir: "kullanici/depo"
+        report_url = f"https://github.com/{repo}/blob/main/paper/report.md" if repo else ""
+        if not send_mail(mail.subject(summary), mail.render_text(summary),
+                         mail.render_html(summary, has_chart, report_url), chart_path if has_chart else None):
             sys.exit(2)      # rapor dosyalari yazildi; mail hatasi gorunsun diye islem "basarisiz" bitirilir
 
 
