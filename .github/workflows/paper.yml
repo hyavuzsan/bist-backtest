@@ -4,7 +4,10 @@ name: Sanal portfoy
 
 on:
   schedule:
-    - cron: "30 16 * * 1-5"    # Pazartesi-Cuma 19:30 Turkiye saati (16:30 UTC)
+    # GitHub zamanlanmis calismalari yogunlukta geciktirebilir ya da atlayabilir; bu yuzden iki deneme var.
+    # Ikincisi, rapor o gun zaten gonderildiyse e-posta atmadan biter.
+    - cron: "43 16 * * 1-5"    # Pazartesi-Cuma 19:43 Turkiye saati
+    - cron: "13 18 * * 1-5"    # yedek: 21:13 Turkiye saati
   workflow_dispatch:            # Actions sekmesinden elle calistirmak icin
 
 permissions:

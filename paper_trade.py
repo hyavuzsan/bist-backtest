@@ -214,6 +214,14 @@ def main() -> None:
                  ).to_csv(config.PAPER_DIR / "orders.csv", index=False, encoding="utf-8")
 
     if not args.no_mail:
+        # Ayni gunun raporu iki kez gonderilmesin: GitHub zamanlanmis calismalari bazen atlar, bu yuzden
+        # is akisi gunde iki kez tetiklenir. Ikinci calisma (ve tatil gunleri) burada sessizce gecer.
+        marker = config.PAPER_DIR / "last_mail.txt"
+        already_sent = marker.exists() and marker.read_text(encoding="utf-8").strip() == str(last_day.date())
+        if os.getenv("GITHUB_EVENT_NAME") == "schedule" and already_sent:
+            print(f"\n{last_day.date()} raporu daha once e-postayla gonderildi; tekrar gonderilmedi.")
+            return
+
         # E-posta: telefonda okunacak sade ozet. Ayrintili rapor depoda (paper/report.md) kalir.
         summary = mail.summarize(results, alert_results, last_day, close.index)
         repo = os.getenv("GITHUB_REPOSITORY")          # GitHub Actions'ta otomatik gelir: "kullanici/depo"
@@ -221,6 +229,7 @@ def main() -> None:
         if not send_mail(mail.subject(summary), mail.render_text(summary),
                          mail.render_html(summary, has_chart, report_url), chart_path if has_chart else None):
             sys.exit(2)      # rapor dosyalari yazildi; mail hatasi gorunsun diye islem "basarisiz" bitirilir
+        marker.write_text(str(last_day.date()), encoding="utf-8")
 
 
 if __name__ == "__main__":
