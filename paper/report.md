@@ -1,83 +1,42 @@
+![Sanal portfoy grafigi](chart.png)
+
 ```
-SANAL PORTFOY RAPORU - 2026-11-13 kapanisi
-Baslangic: 2026-11-13, 100,000 TL sanal sermaye, 1 islem gunu
+SANAL PORTFOY RAPORU - 2026-11-17 kapanisi
+Baslangic: 2026-11-13, 100,000 TL sanal sermaye, 3 islem gunu
 
 portfoy        deger_TL  gun_%  toplam_%  al_tut_farki  islem
 -------------  --------  -----  --------  ------------  -----
-al_tut          100,000  +0.00     +0.00         +0.00      0
-karma           100,000  +0.00     +0.00         +0.00      0
-dengeli         100,000  +0.00     +0.00         +0.00      0
-momentum        100,000  +0.00     +0.00         +0.00      0
-trend           100,000  +0.00     +0.00         +0.00      0
-cift_momentum   100,000  +0.00     +0.00         +0.00      0
+al_tut           98,675  -1.24     -1.33         +0.00     30
+karma            99,707  -0.11     -0.29         +1.03     31
+dengeli          99,013  -0.41     -0.99         +0.34     32
+momentum         98,213  -1.78     -1.79         -0.46      5
+trend            99,191  -0.38     -0.81         +0.52      1
+cift_momentum   100,322  +0.08     +0.32         +1.65      0
 
-=== TAKIP LISTESI: 0 yeni uyari, 7 devam eden ===
-  devam zirveden_dusus   ARCLK, GUBRF, HALKB, PETKM, SASA, SISE, ULKER
+=== TAKIP LISTESI: 1 yeni uyari, 9 devam eden ===
+  YENI  PETKM  yeni_dip         fiyat 16.18, 250 gunluk dip 16.18
+  devam zirveden_dusus   ARCLK, EREGL, GUBRF, HALKB, PETKM, SASA, SISE, ULKER
+  devam yeni_dip         ULKER
 
 --- al_tut: 30 hisse, esit agirlik, hic satma ---
-Eldekiler: yok | nakit %100.0
-Bir sonraki acilista yapilacak islemler (30):
-  AL  AKBNK  ~    3,333 TL  (~47.65 adet)
-  AL  ALARK  ~    3,333 TL  (~30.55 adet)
-  AL  ARCLK  ~    3,333 TL  (~48.95 adet)
-  AL  ASELS  ~    3,333 TL  (~9.65 adet)
-  AL  BIMAS  ~    3,333 TL  (~8.43 adet)
-  AL  EKGYO  ~    3,333 TL  (~179.6 adet)
-  AL  ENKAI  ~    3,333 TL  (~39.97 adet)
-  AL  EREGL  ~    3,333 TL  (~101.94 adet)
-  AL  FROTO  ~    3,333 TL  (~45.2 adet)
-  AL  GARAN  ~    3,333 TL  (~22.18 adet)
-  AL  GUBRF  ~    3,333 TL  (~11.72 adet)
-  AL  HALKB  ~    3,333 TL  (~79.18 adet)
-  ... ve 18 islem daha (tam liste: paper/orders.csv)
+Eldekiler: PGSUS %3.5, TOASO %3.4, THYAO %3.4, TAVHL %3.4, VAKBN %3.4, GUBRF %3.4, TTKOM %3.4, BIMAS %3.4, YKBNK %3.4, TCELL %3.4, KRDMD %3.4, ENKAI %3.4 ve 18 varlik daha | nakit %0.0
+Bir sonraki acilista islem yok.
 
 --- karma: Sabit: 1/3 hisse, 1/3 altin, 1/3 nakit ---
-Eldekiler: yok | nakit %100.0
-Bir sonraki acilista yapilacak islemler (31):
-  AL  ALTIN  ~   33,333 TL  (~5.31 adet)
-  AL  AKBNK  ~    1,111 TL  (~15.88 adet)
-  AL  ALARK  ~    1,111 TL  (~10.18 adet)
-  AL  ARCLK  ~    1,111 TL  (~16.32 adet)
-  AL  ASELS  ~    1,111 TL  (~3.22 adet)
-  AL  BIMAS  ~    1,111 TL  (~2.81 adet)
-  AL  EKGYO  ~    1,111 TL  (~59.87 adet)
-  AL  ENKAI  ~    1,111 TL  (~13.32 adet)
-  AL  EREGL  ~    1,111 TL  (~33.98 adet)
-  AL  FROTO  ~    1,111 TL  (~15.07 adet)
-  AL  GARAN  ~    1,111 TL  (~7.39 adet)
-  AL  GUBRF  ~    1,111 TL  (~3.91 adet)
-  ... ve 19 islem daha (tam liste: paper/orders.csv)
+Eldekiler: ALTIN %33.5, PGSUS %1.1, TOASO %1.1, THYAO %1.1, TAVHL %1.1, VAKBN %1.1, GUBRF %1.1, TTKOM %1.1, BIMAS %1.1, YKBNK %1.1, TCELL %1.1, KRDMD %1.1 ve 19 varlik daha | nakit %33.5
+Bir sonraki acilista islem yok.
 
 --- dengeli: Sabit: 1/4 hisse, 1/4 altin, 1/4 ABD hissesi, 1/4 nakit ---
-Eldekiler: yok | nakit %100.0
-Bir sonraki acilista yapilacak islemler (32):
-  AL  ABD    ~   25,000 TL  (~0.07 adet)
-  AL  ALTIN  ~   25,000 TL  (~3.98 adet)
-  AL  AKBNK  ~      833 TL  (~11.91 adet)
-  AL  ALARK  ~      833 TL  (~7.64 adet)
-  AL  ARCLK  ~      833 TL  (~12.24 adet)
-  AL  ASELS  ~      833 TL  (~2.41 adet)
-  AL  BIMAS  ~      833 TL  (~2.11 adet)
-  AL  EKGYO  ~      833 TL  (~44.9 adet)
-  AL  ENKAI  ~      833 TL  (~9.99 adet)
-  AL  EREGL  ~      833 TL  (~25.48 adet)
-  AL  FROTO  ~      833 TL  (~11.3 adet)
-  AL  GARAN  ~      833 TL  (~5.54 adet)
-  ... ve 20 islem daha (tam liste: paper/orders.csv)
+Eldekiler: ALTIN %25.3, ABD %24.5, PGSUS %0.9, TOASO %0.9, THYAO %0.8, TAVHL %0.8, VAKBN %0.8, GUBRF %0.8, TTKOM %0.8, BIMAS %0.8, YKBNK %0.8, TCELL %0.8 ve 20 varlik daha | nakit %25.3
+Bir sonraki acilista islem yok.
 
 --- momentum: Kuralli: son 12 ayin en iyi 5 hissesi ---
-Eldekiler: yok | nakit %100.0
-Bir sonraki acilista yapilacak islemler (5):
-  AL  ASELS  ~   20,000 TL  (~57.89 adet)
-  AL  BIMAS  ~   20,000 TL  (~50.57 adet)
-  AL  HALKB  ~   20,000 TL  (~475.06 adet)
-  AL  KRDMD  ~   20,000 TL  (~514.14 adet)
-  AL  TUPRS  ~   20,000 TL  (~55.71 adet)
+Eldekiler: BIMAS %20.3, KRDMD %20.2, ASELS %20.2, TUPRS %19.6, HALKB %19.6 | nakit %0.0
+Bir sonraki acilista islem yok.
 
 --- trend: Kuralli: hisse/altin/ABD, 10 aylik ortalamasinin ustundeyse tut, degilse nakit ---
-Eldekiler: yok | nakit %100.0
-Bir sonraki acilista yapilacak islemler (1):
-  AL  ABD    ~   33,333 TL  (~0.09 adet)
+Eldekiler: ABD %32.6 | nakit %67.4
+Bir sonraki acilista islem yok.
 
 --- cift_momentum: Kuralli: son 12 ayin en iyi varlik sinifi; nakdi gecemiyorsa nakit ---
 Eldekiler: yok | nakit %100.0
