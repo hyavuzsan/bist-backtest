@@ -185,6 +185,16 @@ def main() -> None:
         raise SystemExit(f"PAPER_START ({config.PAPER_START}) tarihinden sonra veri yok.")
     last_day = close.index[-1]
 
+    # Veri kaynagi (Yahoo) zaman zaman son gunu gecici olarak vermiyor. Indirilen veri, daha once
+    # kaydedilmis rapordan ESKIYSE hicbir sey yazma ve mail atma: rapor geriye gitmesin.
+    saved = config.PAPER_DIR / "history.csv"
+    if saved.exists():
+        saved_last = pd.to_datetime(pd.read_csv(saved, usecols=[0]).iloc[:, 0]).max()
+        if pd.notna(saved_last) and last_day < saved_last:
+            print(f"\nIndirilen veri {last_day.date()} tarihinde bitiyor, kayitli rapor ise {saved_last.date()} "
+                  "tarihli. Veri kaynagi gecici olarak eksik; rapor ve e-posta degistirilmedi.")
+            return
+
     results, skipped = [], []
     for name in PORTFOLIOS:
         try:
@@ -217,7 +227,8 @@ def main() -> None:
         # Ayni gunun raporu iki kez gonderilmesin: GitHub zamanlanmis calismalari bazen atlar, bu yuzden
         # is akisi gunde iki kez tetiklenir. Ikinci calisma (ve tatil gunleri) burada sessizce gecer.
         marker = config.PAPER_DIR / "last_mail.txt"
-        already_sent = marker.exists() and marker.read_text(encoding="utf-8").strip() == str(last_day.date())
+        sent_day = marker.read_text(encoding="utf-8").strip() if marker.exists() else ""
+        already_sent = bool(sent_day) and pd.Timestamp(sent_day) >= last_day.normalize()
         if os.getenv("GITHUB_EVENT_NAME") == "schedule" and already_sent:
             print(f"\n{last_day.date()} raporu daha once e-postayla gonderildi; tekrar gonderilmedi.")
             return
