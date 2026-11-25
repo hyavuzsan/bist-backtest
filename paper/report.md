@@ -1,51 +1,48 @@
 ![Sanal portfoy grafigi](chart.png)
 
 ```
-SANAL PORTFOY RAPORU - 2026-11-20 kapanisi
-Baslangic: 2026-11-13, 100,000 TL sanal sermaye, 6 islem gunu
+SANAL PORTFOY RAPORU - 2026-11-23 kapanisi
+Baslangic: 2026-11-13, 100,000 TL sanal sermaye, 7 islem gunu
 
 portfoy        deger_TL  gun_%  toplam_%  al_tut_farki  islem
 -------------  --------  -----  --------  ------------  -----
-al_tut           94,297  -2.21     -5.70         +0.00     30
-karma            95,289  -2.15     -4.71         +0.99     31
-dengeli          94,450  -2.48     -5.55         +0.15     32
-momentum         93,908  -2.63     -6.09         -0.39      5
-trend            97,694  -1.07     -2.31         +3.40      1
-cift_momentum   100,575  +0.08     +0.57         +6.28      0
+al_tut           94,342  +0.05     -5.66         +0.00     30
+karma            96,564  +1.34     -3.44         +2.22     31
+dengeli          96,499  +2.17     -3.50         +2.16     32
+momentum         93,835  -0.08     -6.17         -0.51      5
+trend            99,307  +1.65     -0.69         +4.97      1
+cift_momentum   100,808  +0.23     +0.81         +6.47      0
 
-=== TAKIP LISTESI: 4 yeni uyari, 14 devam eden ===
-  YENI  MGROS  zirveden_dusus   fiyat 435.25, 60 gunluk zirve 550.62 (%-21.0; esik -%20)
-  YENI  TUPRS  zirveden_dusus   fiyat 322.75, 60 gunluk zirve 409.90 (%-21.3; esik -%20)
-  YENI  SAHOL  yeni_dip         fiyat 78.50, 250 gunluk dip 78.50
-  YENI  SASA   yeni_dip         fiyat 1.44, 250 gunluk dip 1.44
-  devam zirveden_dusus   ARCLK, EKGYO, EREGL, GUBRF, HALKB, KRDMD, PETKM, SASA, SISE, TTKOM, ULKER
-  devam yeni_dip         ARCLK, PETKM, ULKER
+=== TAKIP LISTESI: 1 yeni uyari, 16 devam eden ===
+  YENI  SISE   yeni_dip         fiyat 31.84, 250 gunluk dip 31.84
+  devam zirveden_dusus   ARCLK, EKGYO, EREGL, GUBRF, HALKB, KRDMD, MGROS, PETKM, SASA, SISE, TTKOM, TUPRS, ULKER
+  devam yeni_dip         ARCLK, PETKM, SAHOL
 
 --- al_tut: 30 hisse, esit agirlik, hic satma ---
-Eldekiler: THYAO %3.6, TOASO %3.6, PGSUS %3.6, VAKBN %3.5, KRDMD %3.4, YKBNK %3.4, GARAN %3.4, FROTO %3.4, GUBRF %3.4, BIMAS %3.4, ASELS %3.4, TAVHL %3.3 ve 18 varlik daha | nakit %0.0
+Eldekiler: TOASO %3.7, VAKBN %3.5, THYAO %3.5, YKBNK %3.5, PGSUS %3.5, GUBRF %3.5, GARAN %3.4, FROTO %3.4, TAVHL %3.4, KRDMD %3.4, HALKB %3.4, EKGYO %3.3 ve 18 varlik daha | nakit %0.0
 Bir sonraki acilista islem yok.
 
 --- karma: Sabit: 1/3 hisse, 1/3 altin, 1/3 nakit ---
-Eldekiler: ALTIN %31.8, THYAO %1.2, TOASO %1.2, PGSUS %1.2, VAKBN %1.2, KRDMD %1.1, YKBNK %1.1, GARAN %1.1, FROTO %1.1, GUBRF %1.1, BIMAS %1.1, ASELS %1.1 ve 19 varlik daha | nakit %35.2
+Eldekiler: ALTIN %32.6, TOASO %1.2, VAKBN %1.2, THYAO %1.2, YKBNK %1.1, PGSUS %1.1, GUBRF %1.1, GARAN %1.1, FROTO %1.1, TAVHL %1.1, KRDMD %1.1, HALKB %1.1 ve 19 varlik daha | nakit %34.8
 Bir sonraki acilista islem yok.
 
 --- dengeli: Sabit: 1/4 hisse, 1/4 altin, 1/4 ABD hissesi, 1/4 nakit ---
-Eldekiler: ABD %24.3, ALTIN %24.1, THYAO %0.9, TOASO %0.9, PGSUS %0.9, VAKBN %0.9, KRDMD %0.9, YKBNK %0.9, GARAN %0.8, FROTO %0.8, GUBRF %0.8, BIMAS %0.8 ve 20 varlik daha | nakit %26.6
+Eldekiler: ABD %24.9, ALTIN %24.5, TOASO %0.9, VAKBN %0.9, THYAO %0.9, YKBNK %0.8, PGSUS %0.8, GUBRF %0.8, GARAN %0.8, FROTO %0.8, TAVHL %0.8, KRDMD %0.8 ve 20 varlik daha | nakit %26.1
 Bir sonraki acilista islem yok.
 
 --- momentum: Kuralli: son 12 ayin en iyi 5 hissesi ---
-Eldekiler: KRDMD %20.6, BIMAS %20.2, ASELS %20.2, HALKB %19.7, TUPRS %19.2 | nakit %0.0
+Eldekiler: KRDMD %20.3, HALKB %20.2, ASELS %20.1, BIMAS %20.0, TUPRS %19.3 | nakit %0.0
 Bir sonraki acilista islem yok.
 
 --- trend: Kuralli: hisse/altin/ABD, 10 aylik ortalamasinin ustundeyse tut, degilse nakit ---
-Eldekiler: ABD %31.4 | nakit %68.6
+Eldekiler: ABD %32.3 | nakit %67.7
 Bir sonraki acilista islem yok.
 
 --- cift_momentum: Kuralli: son 12 ayin en iyi varlik sinifi; nakdi gecemiyorsa nakit ---
 Eldekiler: yok | nakit %100.0
 Bir sonraki acilista islem yok.
 
-Nakit getirisi: BGP fonu (TEFAS); son bir ayda yillik net yaklasik %34.1 (stopaj %17.5 dusulmus)
+Nakit getirisi: BGP fonu (TEFAS); son bir ayda yillik net yaklasik %34.0 (stopaj %17.5 dusulmus)
 Bu bir simulasyondur; gercek para yok. Yatirim tavsiyesi degildir.
 Tutarlar yaklasik: gercek acilis fiyati ve komisyon farkli olabilir.
 ```
