@@ -41,10 +41,49 @@ MIN_ORDER_TL = 50      # bundan kucuk farklar icin emir uretme
 MAX_LINES = 12         # raporda portfoy basina en fazla kac satir gosterilsin
 
 
-def evaluate(name: str, open_: pd.DataFrame, close: pd.DataFrame) -> dict:
+def load_decisions() -> pd.DataFrame:
+    """Daha once verilmis kararlar: tarih, portfoy, varlik, agirlik (NAKIT satiri dahil)."""
+    if not config.DECISIONS.exists():
+        return pd.DataFrame(columns=["tarih", "portfoy", "varlik", "agirlik"])
+    return pd.read_csv(config.DECISIONS, parse_dates=["tarih"])
+
+
+def apply_decisions(name: str, weights: pd.DataFrame, decisions: pd.DataFrame) -> pd.DataFrame:
+    """Kaydedilmis gunlerde, yeniden hesaplanan karar yerine o gun verilmis karari kullanir.
+    Boylece sonradan degisen veri (ornegin eksik inen fon fiyati) gecmis kararlari degistiremez."""
+    mine = decisions[decisions["portfoy"] == name]
+    if mine.empty:
+        return weights
+    weights = weights.copy()
+    for day, rows in mine.groupby("tarih"):
+        if day not in weights.index:
+            continue
+        weights.loc[day] = 0.0
+        for asset, weight in zip(rows["varlik"], rows["agirlik"]):
+            if asset in weights.columns:
+                weights.loc[day, asset] = weight
+    return weights
+
+
+def new_decision_rows(name: str, weights: pd.DataFrame, decisions: pd.DataFrame) -> list[dict]:
+    """Henuz kaydedilmemis gunlerin kararlari (PAPER_START'tan itibaren)."""
+    recorded = set(decisions.loc[decisions["portfoy"] == name, "tarih"])
+    rows = []
+    for day, row in weights.loc[config.PAPER_START:].iterrows():
+        if day in recorded:
+            continue
+        held = row[row > 1e-9]
+        rows += [{"tarih": day, "portfoy": name, "varlik": a, "agirlik": round(float(w), 8)} for a, w in held.items()]
+        rows.append({"tarih": day, "portfoy": name, "varlik": "NAKIT", "agirlik": round(max(0.0, 1 - float(held.sum())), 8)})
+    return rows
+
+
+def evaluate(name: str, open_: pd.DataFrame, close: pd.DataFrame, decisions: pd.DataFrame | None = None) -> dict:
     """Bir portfoyu baslangictan bugune hesaplar; durum ve bekleyen emirleri dondurur."""
     _, fn = PORTFOLIOS[name]
     weights, rebalance = fn(close)
+    if decisions is not None:
+        weights = apply_decisions(name, weights, decisions)
     window = slice(config.PAPER_START, None)
     result = backtest.run(open_.loc[window], close.loc[window], weights.loc[window],
                           config.INITIAL_CASH, config.COMMISSION,
@@ -68,7 +107,7 @@ def evaluate(name: str, open_: pd.DataFrame, close: pd.DataFrame) -> dict:
     orders.sort(key=lambda o: (o["islem"] != "SAT", -o["tutar_TL"]))   # once satislar
 
     return {"name": name, "equity": result.equity, "value": value[value > 1].sort_values(ascending=False),
-            "cash": result.cash, "orders": orders, "trades": result.trades}
+            "cash": result.cash, "orders": orders, "trades": result.trades, "weights": weights}
 
 
 def table(rows: list[list], header: list[str]) -> str:
@@ -195,10 +234,11 @@ def main() -> None:
                   "tarihli. Veri kaynagi gecici olarak eksik; rapor ve e-posta degistirilmedi.")
             return
 
+    decisions = load_decisions()
     results, skipped = [], []
     for name in PORTFOLIOS:
         try:
-            results.append(evaluate(name, open_, close))
+            results.append(evaluate(name, open_, close, decisions))
         except Exception as e:
             skipped.append(f"{name} ({e})")
     if not results:
@@ -210,6 +250,17 @@ def main() -> None:
 
     # Kayitlar: son rapor, tum gecmis, bekleyen emirler
     config.PAPER_DIR.mkdir(exist_ok=True)
+
+    # Yeni gunlerin kararlarini kalici kayda ekle. Nakit getirisi gercek fon verisinden gelmiyorsa
+    # kaydetme: tahmini oranla verilmis bir karar (ornegin "nakit yerine ABD") kalici olmasin.
+    fund_covered, _ = cash.recent_yield(close.index)
+    if fund_covered or not config.CASH_FUND:
+        rows = [row for r in results for row in new_decision_rows(r["name"], r["weights"], decisions)]
+        if rows:
+            pd.concat([decisions, pd.DataFrame(rows)], ignore_index=True).sort_values(["tarih", "portfoy", "varlik"]) \
+                .to_csv(config.DECISIONS, index=False, date_format="%Y-%m-%d")
+    else:
+        print("\nUYARI: fon verisi yok; bugunun kararlari kalici kayda yazilmadi (bir sonraki calismada yazilacak).")
     history = pd.DataFrame({r["name"]: r["equity"].round(2) for r in results})
     history.index.name = "tarih"
     history.to_csv(config.PAPER_DIR / "history.csv", encoding="utf-8")

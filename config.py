@@ -67,3 +67,6 @@ CASH_RATES = {
 # Bir kez belirle ve DEGISTIRME: degistirirsen tum sanal gecmis yeniden hesaplanir.
 PAPER_START = "2026-11-13"
 PAPER_DIR = ROOT / "paper"
+# Depoda saklanan iki kayit (her calismada yeniden indirilen veriden bagimsiz):
+FUND_CACHE = PAPER_DIR / "cash_fund.csv"     # para piyasasi fonu fiyatlari; TEFAS'a ulasilamazsa bu kullanilir
+DECISIONS = PAPER_DIR / "decisions.csv"      # her gun verilmis portfoy kararlari; bir kez yazilinca degismez

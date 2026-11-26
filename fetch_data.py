@@ -70,18 +70,39 @@ def download_cash_fund() -> pd.DataFrame:
     Basarisiz olursa bos doner; o durumda nakit getirisi icin tahmini oran kullanilir."""
     if not config.CASH_FUND:
         return pd.DataFrame()
-    try:
-        from tefas import Crawler
-        start = (pd.Timestamp.today() - pd.DateOffset(years=5) + pd.Timedelta(days=5)).strftime("%Y-%m-%d")
-        end = pd.Timestamp.today().strftime("%Y-%m-%d")
-        raw = Crawler().fetch(start=start, end=end, name=config.CASH_FUND, columns=["date", "price"])
-    except Exception as e:
-        print(f"  HATA: {type(e).__name__}: {str(e)[:100]}", end="")
+    from tefas import Crawler
+    start = (pd.Timestamp.today() - pd.DateOffset(years=5) + pd.Timedelta(days=5)).strftime("%Y-%m-%d")
+    end = pd.Timestamp.today().strftime("%Y-%m-%d")
+    raw = None
+    for attempt in range(3):                       # TEFAS baglantiyi zaman zaman kesiyor: birkac kez dene
+        try:
+            raw = Crawler().fetch(start=start, end=end, name=config.CASH_FUND, columns=["date", "price"])
+            if raw is not None and not raw.empty:
+                break
+        except Exception as e:
+            print(f"  [deneme {attempt + 1}: {type(e).__name__}]", end="", flush=True)
+        time.sleep(5 * (attempt + 1))
+    if raw is None or raw.empty:
         return pd.DataFrame()
     df = raw.dropna(subset=["date", "price"]).copy()
     df["date"] = pd.to_datetime(df["date"])
     df = df[df["price"] > 0].drop_duplicates("date").sort_values("date")
     return df[["date", "price"]].reset_index(drop=True)
+
+
+def merge_with_cache(fund: pd.DataFrame) -> pd.DataFrame:
+    """Fon fiyatlarini depodaki onbellekle (paper/cash_fund.csv) birlestirir.
+    Indirme basariliysa onbellek guncellenir; basarisizsa onbellekteki fiyatlar kullanilir."""
+    cache = pd.DataFrame(columns=["date", "price"])
+    if config.FUND_CACHE.exists():
+        cache = pd.read_csv(config.FUND_CACHE, parse_dates=["date"])
+    if fund.empty:
+        return cache
+    merged = (pd.concat([cache, fund], ignore_index=True)
+              .drop_duplicates("date", keep="last").sort_values("date").reset_index(drop=True))
+    config.FUND_CACHE.parent.mkdir(parents=True, exist_ok=True)
+    merged.to_csv(config.FUND_CACHE, index=False, date_format="%Y-%m-%d")
+    return merged
 
 
 def save_cash_fund(con: duckdb.DuckDBPyConnection, fund: pd.DataFrame) -> None:
@@ -155,8 +176,14 @@ def main() -> None:
     fund = pd.DataFrame()
     if config.CASH_FUND:
         print(f"  para piyasasi fonu ({config.CASH_FUND})", end="", flush=True)
-        fund = download_cash_fund()
-        print(f"  {len(fund)} gun" if not fund.empty else "  veri yok (tahmini oran kullanilacak)")
+        downloaded = download_cash_fund()
+        fund = merge_with_cache(downloaded)
+        if not downloaded.empty:
+            print(f"  {len(downloaded)} gun")
+        elif not fund.empty:
+            print(f"  indirilemedi; depodaki kayit kullanildi ({len(fund)} gun, son: {fund['date'].max().date()})")
+        else:
+            print("  veri yok (tahmini oran kullanilacak)")
 
     con = duckdb.connect(str(config.DB_PATH))
     save(con, pd.concat(frames, ignore_index=True))

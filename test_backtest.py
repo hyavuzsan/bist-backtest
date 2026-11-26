@@ -172,6 +172,24 @@ def test_portfolios_do_not_look_ahead():
         config.TICKERS = saved
 
 
+def test_recorded_decisions_are_not_recomputed():
+    """Kaydedilmis bir gunun karari, veri degisse bile aynen kullanilir; yeni gunler kaydedilir."""
+    import paper_trade
+    days = pd.bdate_range("2026-11-13", periods=4)
+    weights = pd.DataFrame({"ABD": [1.0, 1.0, 1.0, 1.0], "ALTIN": 0.0}, index=days)   # yeniden hesaplanan: hep ABD
+    recorded = pd.DataFrame({"tarih": [days[0], days[1]], "portfoy": "p", "varlik": "NAKIT", "agirlik": 1.0})
+    applied = paper_trade.apply_decisions("p", weights, recorded)
+    assert (applied.iloc[:2] == 0).all().all()                    # kayitli iki gun: nakit kaldi
+    assert (applied.iloc[2:]["ABD"] == 1).all()                    # kaydi olmayan gunler: yeni karar
+    saved, paper_trade.config.PAPER_START = paper_trade.config.PAPER_START, str(days[0].date())
+    try:
+        rows = paper_trade.new_decision_rows("p", applied, recorded)
+    finally:
+        paper_trade.config.PAPER_START = saved
+    assert {r["tarih"] for r in rows} == set(days[2:])            # yalnizca yeni gunler eklenir
+    assert {(r["varlik"], r["agirlik"]) for r in rows} == {("ABD", 1.0), ("NAKIT", 0.0)}
+
+
 if __name__ == "__main__":
     tests = [v for k, v in globals().items() if k.startswith("test_")]
     for test in tests:
