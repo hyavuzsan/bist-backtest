@@ -7,10 +7,10 @@ Baslangic: 2026-11-13, 100,000 TL sanal sermaye, 15 islem gunu
 portfoy        deger_TL  gun_%  toplam_%  al_tut_farki  islem
 -------------  --------  -----  --------  ------------  -----
 al_tut           91,705  -1.93     -8.29         +0.00     30
-karma            97,203  +0.30     -2.80         +5.50     31
-dengeli          97,659  +0.23     -2.34         +5.95     32
+karma            97,238  +0.34     -2.76         +5.53     31
+dengeli          97,700  +0.27     -2.30         +6.00     32
 momentum         92,119  -2.71     -7.88         +0.41      7
-trend           100,680  +0.06     +0.68         +8.97      1
+trend           100,700  +0.08     +0.70         +8.99      1
 cift_momentum   101,506  +0.09     +1.51         +9.80      0
 
 === TAKIP LISTESI: 0 yeni uyari, 18 devam eden ===
@@ -22,7 +22,7 @@ Eldekiler: GUBRF %3.7, TOASO %3.6, THYAO %3.6, ALARK %3.6, PGSUS %3.5, TAVHL %3.
 Bir sonraki acilista islem yok.
 
 --- karma: Sabit: 1/3 hisse, 1/3 altin, 1/3 nakit ---
-Eldekiler: ALTIN %33.7, GUBRF %1.2, TOASO %1.1, THYAO %1.1, ALARK %1.1, PGSUS %1.1, TAVHL %1.1, ENKAI %1.1, ASELS %1.1, FROTO %1.1, GARAN %1.1, EREGL %1.1 ve 19 varlik daha | nakit %34.8
+Eldekiler: ALTIN %33.8, GUBRF %1.2, TOASO %1.1, THYAO %1.1, ALARK %1.1, PGSUS %1.1, TAVHL %1.1, ENKAI %1.1, ASELS %1.1, FROTO %1.1, GARAN %1.1, EREGL %1.1 ve 19 varlik daha | nakit %34.8
 Bir sonraki acilista islem yok.
 
 --- dengeli: Sabit: 1/4 hisse, 1/4 altin, 1/4 ABD hissesi, 1/4 nakit ---
