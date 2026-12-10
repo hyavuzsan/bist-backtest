@@ -1,36 +1,37 @@
 ![Sanal portfoy grafigi](chart.png)
 
 ```
-SANAL PORTFOY RAPORU - 2026-12-08 kapanisi
-Baslangic: 2026-11-13, 100,000 TL sanal sermaye, 18 islem gunu
+SANAL PORTFOY RAPORU - 2026-12-10 kapanisi
+Baslangic: 2026-11-13, 100,000 TL sanal sermaye, 19 islem gunu
 
 portfoy        deger_TL  gun_%  toplam_%  al_tut_farki  islem
 -------------  --------  -----  --------  ------------  -----
-al_tut           88,649  -0.55    -11.35         +0.00     30
-karma            96,589  -0.00     -3.41         +7.94     31
-dengeli          96,796  +0.14     -3.20         +8.15     32
-momentum         91,686  -0.49     -8.31         +3.04      7
-trend           100,435  +0.24     +0.43        +11.79      1
-cift_momentum   101,945  +0.09     +1.94        +13.30      0
+al_tut           89,387  +0.83    -10.61         +0.00     30
+karma            96,851  +0.27     -3.15         +7.46     31
+dengeli          97,031  +0.24     -2.97         +7.64     32
+momentum         93,829  +2.34     -6.17         +4.44      7
+trend           100,610  +0.17     +0.61        +11.22      1
+cift_momentum   102,129  +0.18     +2.13        +12.74      0
 
-=== TAKIP LISTESI: 0 yeni uyari, 21 devam eden ===
+=== TAKIP LISTESI: 1 yeni uyari, 17 devam eden ===
+  YENI  VAKBN  yeni_dip         fiyat 28.64, 250 gunluk dip 28.64
   devam zirveden_dusus   AKBNK, ARCLK, EKGYO, EREGL, GUBRF, HALKB, KRDMD, MGROS, PETKM, SASA, SISE, TTKOM, ULKER
-  devam yeni_dip         AKBNK, ARCLK, EKGYO, ISCTR, SAHOL, SASA, SISE, TTKOM
+  devam yeni_dip         EKGYO, ISCTR, SAHOL, SISE
 
 --- al_tut: 30 hisse, esit agirlik, hic satma ---
-Eldekiler: TOASO %3.9, GUBRF %3.7, THYAO %3.6, ASELS %3.6, BIMAS %3.6, PGSUS %3.5, TAVHL %3.5, ENKAI %3.5, ALARK %3.5, TUPRS %3.5, EREGL %3.4, GARAN %3.4 ve 18 varlik daha | nakit %0.0
+Eldekiler: TOASO %4.1, ASELS %3.7, GUBRF %3.7, THYAO %3.6, EREGL %3.5, PGSUS %3.5, ALARK %3.5, BIMAS %3.5, TUPRS %3.5, ENKAI %3.5, TAVHL %3.4, GARAN %3.4 ve 18 varlik daha | nakit %0.0
 Bir sonraki acilista islem yok.
 
 --- karma: Sabit: 1/3 hisse, 1/3 altin, 1/3 nakit ---
-Eldekiler: ALTIN %34.2, TOASO %1.2, GUBRF %1.1, THYAO %1.1, ASELS %1.1, BIMAS %1.1, PGSUS %1.1, TAVHL %1.1, ENKAI %1.1, ALARK %1.1, TUPRS %1.1, EREGL %1.1 ve 19 varlik daha | nakit %35.2
+Eldekiler: ALTIN %34.1, TOASO %1.3, ASELS %1.1, GUBRF %1.1, THYAO %1.1, EREGL %1.1, PGSUS %1.1, ALARK %1.1, BIMAS %1.1, TUPRS %1.1, ENKAI %1.1, TAVHL %1.1 ve 19 varlik daha | nakit %35.2
 Bir sonraki acilista islem yok.
 
 --- dengeli: Sabit: 1/4 hisse, 1/4 altin, 1/4 ABD hissesi, 1/4 nakit ---
-Eldekiler: ALTIN %25.6, ABD %25.2, TOASO %0.9, GUBRF %0.8, THYAO %0.8, ASELS %0.8, BIMAS %0.8, PGSUS %0.8, TAVHL %0.8, ENKAI %0.8, ALARK %0.8, TUPRS %0.8 ve 20 varlik daha | nakit %26.3
+Eldekiler: ALTIN %25.5, ABD %25.1, TOASO %1.0, ASELS %0.9, GUBRF %0.9, THYAO %0.8, EREGL %0.8, PGSUS %0.8, ALARK %0.8, BIMAS %0.8, TUPRS %0.8, ENKAI %0.8 ve 20 varlik daha | nakit %26.3
 Bir sonraki acilista islem yok.
 
 --- momentum: Kuralli: son 12 ayin en iyi 5 hissesi ---
-Eldekiler: ASELS %21.0, BIMAS %20.6, TUPRS %20.1, KRDMD %19.2, EREGL %19.0 | nakit %0.0
+Eldekiler: ASELS %21.4, BIMAS %20.1, TUPRS %20.0, KRDMD %19.3, EREGL %19.3 | nakit %0.0
 Bir sonraki acilista islem yok.
 
 --- trend: Kuralli: hisse/altin/ABD, 10 aylik ortalamasinin ustundeyse tut, degilse nakit ---
@@ -41,7 +42,7 @@ Bir sonraki acilista islem yok.
 Eldekiler: yok | nakit %100.0
 Bir sonraki acilista islem yok.
 
-Nakit getirisi: BGP fonu (TEFAS); son bir ayda yillik net yaklasik %32.7 (stopaj %17.5 dusulmus)
+Nakit getirisi: BGP fonu (TEFAS); son bir ayda yillik net yaklasik %33.1 (stopaj %17.5 dusulmus)
 Bu bir simulasyondur; gercek para yok. Yatirim tavsiyesi degildir.
 Tutarlar yaklasik: gercek acilis fiyati ve komisyon farkli olabilir.
 ```
